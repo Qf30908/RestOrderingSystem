@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Order for Table {{ table.number }}{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-cart-plus"></i> Order for Table {{ table.number }}</h2>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Menu Items</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3" id="menuItems">
+                    {% for item in menu_items %}
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6 class="card-title">{{ item.name }}</h6>
+                                <p class="card-text text-muted small">{{ item.description or 'No description' }}</p>
+                                <p class="card-text"><strong>${{ "%.2f"|format(item.price) }}</strong></p>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" id="qty_{{ item.id }}" value="1" min="1" data-price="{{ item.price }}" data-name="{{ item.name }}">
+                                    <button class="btn btn-primary" onclick="addToCart({{ item.id }}, '{{ item.name }}', {{ item.price }})">
+                                        <i class="bi bi-plus"></i> Add
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card sticky-top" style="top: 20px;">
+            <div class="card-header">
+                <h5>Current Order</h5>
+            </div>
+            <div class="card-body">
+                <div id="cartItems"></div>
+                <hr>
+                <div class="d-flex justify-content-between">
+                    <strong>Total:</strong>
+                    <strong id="cartTotal">$0.00</strong>
+                </div>
+                <button class="btn btn-success w-100 mt-3" id="submitOrderBtn" onclick="submitOrder()" disabled>
+                    <i class="bi bi-send"></i> Submit Order
+                </button>
+                <a href="{{ url_for('waiter.dashboard') }}" class="btn btn-secondary w-100 mt-2">Back to Tables</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header">
+        <h5>Open Orders for Table {{ table.number }}</h5>
+    </div>
+    <div class="card-body">
+        {% if open_orders %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Items</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in open_orders %}
+                    <tr>
+                        <td>#{{ order.id }}</td>
+                        <td>
+                            {% for item in order.items %}
+                            {{ item.quantity }}x {{ item.menu_item.name }}<br>
+                            {% endfor %}
+                        </td>
+                        <td>${{ "%.2f"|format(order.get_total()) }}</td>
+                        <td><span class="badge bg-{{ 'warning' if order.status == 'PENDING' else 'info' if order.status == 'PREPARING' else 'success' if order.status == 'READY' else 'secondary' }}">{{ order.status }}</span></td>
+                        <td>{{ order.created_at.strftime('%H:%M:%S') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted">No open orders for this table.</p>
+        {% endif %}
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/waiter.js') }}"></script>
+<script>
+    const tableId = {{ table.id }};
+</script>
+{% endblock %}
+

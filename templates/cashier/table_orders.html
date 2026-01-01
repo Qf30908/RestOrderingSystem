@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Orders for Table {{ table.number }}{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-list-ul"></i> Orders for Table {{ table.number }}</h2>
+<a href="{{ url_for('cashier.tables') }}" class="btn btn-secondary mb-3">Back to Tables</a>
+
+{% if orders %}
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Order ID</th>
+                <th>Waiter</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in orders %}
+            <tr>
+                <td>#{{ order.id }}</td>
+                <td>{{ order.waiter.username }}</td>
+                <td>
+                    {% for item in order.items %}
+                    {{ item.quantity }}x {{ item.menu_item.name }} (${{ "%.2f"|format(item.subtotal) }})<br>
+                    {% endfor %}
+                </td>
+                <td><strong>${{ "%.2f"|format(order.get_total()) }}</strong></td>
+                <td>
+                    <span class="badge bg-{{ 'warning' if order.status == 'PENDING' else 'info' if order.status == 'PREPARING' else 'success' if order.status == 'READY' else 'primary' if order.status == 'PAID' else 'secondary' }}">
+                        {{ order.status }}
+                    </span>
+                </td>
+                <td>{{ order.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                <td>
+                    <form method="POST" action="{{ url_for('cashier.update_order_status', order_id=order.id) }}" class="d-inline">
+                        <select name="status" class="form-select form-select-sm d-inline-block" style="width: auto;" onchange="if(confirm('Change status to ' + this.value + '?')) { if(this.value === 'PAID') { this.form.submit(); } else { this.form.submit(); } }">
+                            <option value="PENDING" {{ 'selected' if order.status == 'PENDING' }}>PENDING</option>
+                            <option value="PREPARING" {{ 'selected' if order.status == 'PREPARING' }}>PREPARING</option>
+                            <option value="READY" {{ 'selected' if order.status == 'READY' }}>READY</option>
+                            <option value="PAID" {{ 'selected' if order.status == 'PAID' }}>PAID</option>
+                            <option value="CANCELLED" {{ 'selected' if order.status == 'CANCELLED' }}>CANCELLED</option>
+                        </select>
+                        {% if order.status != 'PAID' %}
+                        <input type="hidden" name="payment_method" value="cash">
+                        {% endif %}
+                    </form>
+                    {% if order.receipt %}
+                    <a href="{{ url_for('cashier.view_receipt', order_id=order.id) }}" class="btn btn-sm btn-outline-info mt-1">Receipt</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info">
+    No orders found for this table.
+</div>
+{% endif %}
+{% endblock %}
+
